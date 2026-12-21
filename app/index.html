@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Página de Prática — Cypress Refresco</title>
+<style>
+  body { font-family: Arial, sans-serif; margin: 2rem auto; max-width: 640px; padding: 0 1rem; }
+  section { border: 1px solid #ccc; border-radius: 8px; padding: 1rem; margin-bottom: 1.5rem; }
+  label { display: block; margin: .5rem 0 .25rem; }
+  input { width: 100%; padding: .4rem; box-sizing: border-box; }
+  button { margin-top: .75rem; padding: .5rem 1rem; cursor: pointer; }
+  .erro { color: #b00020; }
+  .sucesso { color: #0a7d2c; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<h1>Página de Prática — Cypress</h1>
+<p>Página simples para estudar Cypress. Usuário de prática: <strong>aluno</strong> / senha: <strong>cypress123</strong></p>
+
+<section>
+  <h2>Login</h2>
+  <form id="form-login">
+    <label for="usuario">Usuário</label>
+    <input id="usuario" data-testid="login-usuario" type="text" autocomplete="off">
+    <label for="senha">Senha</label>
+    <input id="senha" data-testid="login-senha" type="password">
+    <button type="submit" data-testid="btn-entrar">Entrar</button>
+  </form>
+  <p data-testid="login-erro" class="erro" hidden>Usuário ou senha inválidos.</p>
+  <p data-testid="login-sucesso" class="sucesso" hidden>Login realizado com sucesso!</p>
+</section>
+
+<section>
+  <h2>Lista de itens</h2>
+  <ul data-testid="lista-itens">
+    <li data-testid="item">Item 1 — Selenium</li>
+    <li data-testid="item">Item 2 — Cypress</li>
+    <li data-testid="item">Item 3 — Pytest</li>
+    <li data-testid="item">Item 4 — Rest Assured</li>
+  </ul>
+</section>
+
+<section>
+  <h2>Cadastro</h2>
+  <form id="form-cadastro">
+    <label for="nome">Nome</label>
+    <input id="nome" data-testid="cad-nome" type="text" autocomplete="off">
+    <label for="email">E-mail</label>
+    <input id="email" data-testid="cad-email" type="email" autocomplete="off">
+    <button type="submit" data-testid="btn-cadastrar">Cadastrar</button>
+  </form>
+  <p data-testid="cad-erro" class="erro" hidden>Preencha nome e um e-mail válido.</p>
+  <p data-testid="cad-sucesso" class="sucesso" hidden>Cadastro realizado com sucesso!</p>
+</section>
+
+<section>
+  <h2>Itens da API (para o teste de intercept)</h2>
+  <button type="button" data-testid="btn-carregar-api">Carregar itens da API</button>
+  <ul data-testid="lista-api"></ul>
+  <p data-testid="api-erro" class="erro" hidden>API indisponível fora do teste de intercept (spec 04).</p>
+</section>
+
+<script>
+  document.getElementById('form-login').addEventListener('submit', function (e) {
+    e.preventDefault()
+    var u = document.querySelector('[data-testid="login-usuario"]').value
+    var s = document.querySelector('[data-testid="login-senha"]').value
+    var ok = (u === 'aluno' && s === 'cypress123')
+    document.querySelector('[data-testid="login-sucesso"]').hidden = !ok
+    document.querySelector('[data-testid="login-erro"]').hidden = ok
+  })
+
+  document.getElementById('form-cadastro').addEventListener('submit', function (e) {
+    e.preventDefault()
+    var nome = document.querySelector('[data-testid="cad-nome"]').value.trim()
+    var email = document.querySelector('[data-testid="cad-email"]').value.trim()
+    var ok = nome.length > 0 && email.includes('@')
+    document.querySelector('[data-testid="cad-sucesso"]').hidden = !ok
+    document.querySelector('[data-testid="cad-erro"]').hidden = ok
+  })
+
+  document.querySelector('[data-testid="btn-carregar-api"]').addEventListener('click', function () {
+    fetch('api/itens')
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json() })
+      .then(function (itens) {
+        var ul = document.querySelector('[data-testid="lista-api"]')
+        ul.innerHTML = ''
+        itens.forEach(function (it) {
+          var li = document.createElement('li')
+          li.setAttribute('data-testid', 'item-api')
+          li.textContent = it.nome
+          ul.appendChild(li)
+        })
+        document.querySelector('[data-testid="api-erro"]').hidden = true
+      })
+      .catch(function () {
+        document.querySelector('[data-testid="api-erro"]').hidden = false
+      })
+  })
+</script>
+</body>
+</html>

@@ -1,0 +1,1 @@
+{"description":"Estudos e refresco de Cypress — testes E2E e de API (repositório de estudos)","devDependencies":{"cypress":"^13.17.0","serve":"^14.2.4"},"name":"cypress-refresco","private":true,"scripts":{"cy:open":"cypress open","cy:run":"cypress run","serve":"npx serve app -l 3000"},"version":"1.0.0"}
