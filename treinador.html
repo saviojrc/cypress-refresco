@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ListaFácil — Treinador de Cypress</title>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: Arial, Helvetica, sans-serif; margin: 0; background: #eef1f5; color: #1a1a1a; font-size: 18px; }
+  header { background: #17202a; color: #fff; padding: 14px 20px; display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
+  header h1 { font-size: 26px; margin: 0; }
+  header .sub { font-size: 16px; color: #aebfd0; }
+  .btn-sel { margin-left: auto; background: #f39c12; color: #17202a; border: none; border-radius: 8px; padding: 12px 18px; font-size: 18px; font-weight: bold; cursor: pointer; }
+  .btn-sel.ativo { background: #27ae60; color: #fff; }
+
+  .missoes { display: flex; flex-wrap: wrap; gap: 10px; padding: 14px 20px 0; }
+  .missao-btn { background: #fff; border: 3px solid #2e6da4; color: #2e6da4; border-radius: 999px; padding: 10px 20px; font-size: 18px; font-weight: bold; cursor: pointer; }
+  .missao-btn.ativa { background: #2e6da4; color: #fff; }
+  .missao-btn.feita { border-color: #27ae60; color: #27ae60; }
+  .missao-btn.feita.ativa { background: #27ae60; color: #fff; }
+
+  main { display: flex; gap: 18px; padding: 16px 20px 24px; align-items: flex-start; }
+  .col { flex: 1 1 50%; min-width: 340px; }
+  @media (max-width: 900px) { main { flex-direction: column; } .col { width: 100%; } }
+
+  .card { background: #fff; border-radius: 10px; padding: 16px 18px; margin-bottom: 16px; box-shadow: 0 1px 4px rgba(0,0,0,.12); }
+  .card h2 { margin: 0 0 8px; font-size: 22px; }
+  .objetivo { font-size: 19px; line-height: 1.45; margin: 4px 0 10px; }
+  .dica, .solucao-txt { background: #fff8e1; border-left: 5px solid #f39c12; padding: 10px 12px; font-size: 17px; line-height: 1.45; margin-top: 10px; white-space: pre-wrap; }
+  .mini-btn { background: #eceff3; border: 2px solid #b6c2cf; border-radius: 8px; padding: 9px 16px; font-size: 17px; cursor: pointer; margin-right: 8px; }
+
+  textarea#editor { width: 100%; min-height: 280px; font-family: Consolas, Menlo, monospace; font-size: 18px; line-height: 1.5; padding: 12px; border: 2px solid #2e6da4; border-radius: 8px; background: #0d1117; color: #e6edf3; resize: vertical; }
+  .acoes { display: flex; gap: 14px; margin: 14px 0; flex-wrap: wrap; }
+  .btn-exec { flex: 1; background: #27ae60; color: #fff; border: none; border-radius: 10px; padding: 18px; font-size: 24px; font-weight: bold; cursor: pointer; }
+  .btn-exec:disabled { background: #95a5a6; cursor: wait; }
+  .btn-limpar { background: #c0392b; color: #fff; border: none; border-radius: 10px; padding: 18px 26px; font-size: 24px; font-weight: bold; cursor: pointer; }
+
+  #log { font-family: Consolas, Menlo, monospace; font-size: 16.5px; line-height: 1.55; background: #0d1117; color: #e6edf3; border-radius: 8px; padding: 14px 16px; min-height: 150px; max-height: 420px; overflow-y: auto; white-space: pre-wrap; word-break: break-word; }
+  #log .ok { color: #3fb950; }
+  #log .erro { color: #f85149; }
+  #log .info { color: #79c0ff; }
+  #log .fim-ok { color: #3fb950; font-weight: bold; font-size: 19px; }
+  #log .fim-erro { color: #f85149; font-weight: bold; font-size: 19px; }
+
+  /* ===== App de prática (lado direito) ===== */
+  #app { background: #fff; border-radius: 10px; padding: 18px 20px; box-shadow: 0 1px 4px rgba(0,0,0,.12); }
+  #app h1 { font-size: 30px; margin: 0 0 4px; color: #2e6da4; }
+  #app .app-sub { color: #555; font-size: 16px; margin: 0 0 14px; }
+  #app section { border: 1px solid #ccc; border-radius: 8px; padding: 14px 16px; margin-bottom: 16px; }
+  #app h2 { font-size: 21px; margin: 0 0 8px; }
+  #app label { display: block; margin: .5rem 0 .25rem; font-size: 17px; }
+  #app input { width: 100%; padding: 10px; font-size: 18px; border: 1px solid #999; border-radius: 6px; }
+  #app button { margin-top: 12px; padding: 11px 20px; font-size: 18px; cursor: pointer; background: #2e6da4; color: #fff; border: none; border-radius: 6px; }
+  #app .erro { color: #b00020; font-weight: bold; }
+  #app .sucesso { color: #0a7d2c; font-weight: bold; }
+  #app [hidden] { display: none !important; }
+  #app ul { padding-left: 22px; }
+  #app li.tarefa { font-size: 19px; margin: 8px 0; }
+  #app li.tarefa.concluida .tarefa-texto { text-decoration: line-through; color: #0a7d2c; }
+  #app li.tarefa button { margin-top: 0; margin-left: 10px; padding: 6px 14px; font-size: 16px; background: #27ae60; }
+  #app li.tarefa button:disabled { background: #95a5a6; cursor: default; }
+  .destaque { outline: 4px solid #f39c12 !important; outline-offset: 2px; transition: outline .15s; }
+
+  /* Mostrar seletores */
+  #app.show-sel [data-testid] { outline: 2px dashed #e67e22; outline-offset: 2px; position: relative; }
+  #app.show-sel [data-testid]::after { content: attr(data-testid); position: absolute; top: -13px; right: 0; background: #e67e22; color: #fff; font-size: 11.5px; font-family: Consolas, monospace; padding: 1px 6px; border-radius: 4px; z-index: 5; pointer-events: none; }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>🏋️ Treinador de Cypress</h1>
+    <div class="sub">Esquerda: seu código &nbsp;•&nbsp; Direita: o aplicativo ListaFácil</div>
+  </div>
+  <button type="button" class="btn-sel" id="btn-seletores">👁 Mostrar seletores</button>
+</header>
+
+<nav class="missoes" id="missoes"></nav>
+
+<main>
+  <!-- ============ ESQUERDA: código ============ -->
+  <div class="col">
+    <div class="card">
+      <h2 id="missao-titulo">Modo livre</h2>
+      <p class="objetivo" id="missao-objetivo">Escreva os comandos Cypress que quiser no editor e aperte ▶ Executar. O aplicativo da direita reage de verdade.</p>
+      <button type="button" class="mini-btn" id="btn-dica">💡 Ver dica</button>
+      <button type="button" class="mini-btn" id="btn-solucao">👀 Ver solução (preenche o editor)</button>
+      <div class="dica" id="dica" hidden></div>
+    </div>
+
+    <textarea id="editor" spellcheck="false" aria-label="Editor de código Cypress"></textarea>
+
+    <div class="acoes">
+      <button type="button" class="btn-exec" id="btn-executar">▶ Executar</button>
+      <button type="button" class="btn-limpar" id="btn-limpar">↺ Limpar</button>
+    </div>
+
+    <div class="card">
+      <h2>Resultado</h2>
+      <div id="log">O resultado dos comandos aparece aqui, passo a passo.</div>
+    </div>
+  </div>
+
+  <!-- ============ DIREITA: aplicativo de prática ============ -->
+  <div class="col">
+    <div id="app"></div>
+  </div>
+</main>
+
+<script>
+/* =====================================================================
+   APLICATIVO DE PRÁTICA — ListaFácil (roda nesta mesma página)
+   ===================================================================== */
+var APP_HTML =
+  '<h1 data-testid="titulo-app" data-cy="titulo-app">ListaFácil</h1>' +
+  '<p class="app-sub">Aplicativo de prática. Usuário: <strong>aluno</strong> / senha: <strong>cypress123</strong></p>' +
+
+  '<section>' +
+    '<h2>Login</h2>' +
+    '<form id="form-login">' +
+      '<label for="usuario">Usuário</label>' +
+      '<input id="usuario" data-testid="login-usuario" data-cy="login-usuario" type="text" autocomplete="off">' +
+      '<label for="senha">Senha</label>' +
+      '<input id="senha" data-testid="login-senha" data-cy="login-senha" type="password">' +
+      '<button type="submit" data-testid="btn-entrar" data-cy="btn-entrar">Entrar</button>' +
+    '</form>' +
+    '<p data-testid="login-erro" data-cy="login-erro" class="erro" hidden>Usuário ou senha inválidos.</p>' +
+    '<p data-testid="login-sucesso" data-cy="login-sucesso" class="sucesso" hidden>Login realizado com sucesso!</p>' +
+  '</section>' +
+
+  '<section>' +
+    '<h2>Minhas tarefas</h2>' +
+    '<form id="form-tarefa">' +
+      '<label for="nova">Nova tarefa</label>' +
+      '<input id="nova" data-testid="nova-tarefa" data-cy="nova-tarefa" type="text" autocomplete="off" placeholder="Ex.: Estudar intercept">' +
+      '<button type="submit" data-testid="btn-adicionar" data-cy="btn-adicionar">Adicionar</button>' +
+    '</form>' +
+    '<ul data-testid="lista-tarefas" data-cy="lista-tarefas"></ul>' +
+  '</section>' +
+
+  '<section>' +
+    '<h2>Cadastro</h2>' +
+    '<form id="form-cadastro">' +
+      '<label for="nome">Nome</label>' +
+      '<input id="nome" data-testid="cad-nome" data-cy="cad-nome" type="text" autocomplete="off">' +
+      '<label for="email">E-mail</label>' +
+      '<input id="email" data-testid="cad-email" data-cy="cad-email" type="email" autocomplete="off">' +
+      '<button type="submit" data-testid="btn-cadastrar" data-cy="btn-cadastrar">Cadastrar</button>' +
+    '</form>' +
+    '<p data-testid="cad-erro" data-cy="cad-erro" class="erro" hidden>Preencha nome e um e-mail válido.</p>' +
+    '<p data-testid="cad-sucesso" data-cy="cad-sucesso" class="sucesso" hidden>Cadastro realizado com sucesso!</p>' +
+  '</section>' +
+
+  '<section>' +
+    '<h2>Itens da API</h2>' +
+    '<button type="button" data-testid="btn-carregar-api" data-cy="btn-carregar-api">Carregar itens da API</button>' +
+    '<ul data-testid="lista-api" data-cy="lista-api"></ul>' +
+    '<p data-testid="api-erro" data-cy="api-erro" class="erro" hidden>Erro ao carregar a API.</p>' +
+  '</section>';
+
+var TAREFAS_INICIAIS = ['Estudar Cypress', 'Revisar Rest Assured', 'Treinar entrevista'];
+var app = document.getElementById('app');
+
+function criarTarefa(texto) {
+  var li = document.createElement('li');
+  li.className = 'tarefa';
+  li.setAttribute('data-testid', 'tarefa');
+  li.setAttribute('data-cy', 'tarefa');
+  var span = document.createElement('span');
+  span.className = 'tarefa-texto';
+  span.textContent = texto;
+  var btn = document.createElement('button');
+  btn.type = 'button';
+  btn.setAttribute('data-testid', 'btn-concluir');
+  btn.setAttribute('data-cy', 'btn-concluir');
+  btn.textContent = 'Concluir';
+  li.appendChild(span);
+  li.appendChild(btn);
+  return li;
+}
+
+function resetApp() {
+  app.innerHTML = APP_HTML;
+  var ul = app.querySelector('[data-testid="lista-tarefas"]');
+  TAREFAS_INICIAIS.forEach(function (t) { ul.appendChild(criarTarefa(t)); });
+}
+
+/* Eventos do app por delegação (sobrevivem ao reset via innerHTML) */
+app.addEventListener('submit', function (e) {
+  e.preventDefault();
+  var f = e.target;
+  if (f.id === 'form-login') {
+    var u = app.querySelector('[data-testid="login-usuario"]').value;
+    var s = app.querySelector('[data-testid="login-senha"]').value;
+    var ok = (u === 'aluno' && s === 'cypress123');
+    app.querySelector('[data-testid="login-sucesso"]').hidden = !ok;
+    app.querySelector('[data-testid="login-erro"]').hidden = ok;
+  }
+  if (f.id === 'form-tarefa') {
+    var inp = app.querySelector('[data-testid="nova-tarefa"]');
+    var txt = inp.value.trim();
+    if (txt) {
+      app.querySelector('[data-testid="lista-tarefas"]').appendChild(criarTarefa(txt));
+      inp.value = '';
+    }
+  }
+  if (f.id === 'form-cadastro') {
+    var nome = app.querySelector('[data-testid="cad-nome"]').value.trim();
+    var email = app.querySelector('[data-testid="cad-email"]').value.trim();
+    var okc = nome.length > 0 && email.indexOf('@') > -1;
+    app.querySelector('[data-testid="cad-sucesso"]').hidden = !okc;
+    app.querySelector('[data-testid="cad-erro"]').hidden = okc;
+  }
+});
+
+app.addEventListener('click', function (e) {
+  var t = e.target;
+  if (t.matches('[data-testid="btn-concluir"]')) {
+    var li = t.closest('li.tarefa');
+    li.classList.add('concluida');
+    t.textContent = 'Concluída ✓';
+    t.disabled = true;
+  }
+  if (t.matches('[data-testid="btn-carregar-api"]')) {
+    var ulApi = app.querySelector('[data-testid="lista-api"]');
+    var erro = app.querySelector('[data-testid="api-erro"]');
+    ulApi.innerHTML = '';
+    setTimeout(function () {
+      ['Item da API 1 — GET /itens', 'Item da API 2 — GET /usuarios', 'Item da API 3 — GET /pedidos'].forEach(function (nome) {
+        var li = document.createElement('li');
+        li.setAttribute('data-testid', 'item-api');
+        li.setAttribute('data-cy', 'item-api');
+        li.textContent = nome;
+        ulApi.appendChild(li);
+      });
+      erro.hidden = true;
+    }, 400);
+  }
+});
+
+/* =====================================================================
+   MISSÕES
+   ===================================================================== */
+var MISSOES = [
+  {
+    nome: 'Missão 1 — Título',
+    titulo: 'Missão 1 — O título da página',
+    objetivo: 'Confirme que o título do aplicativo é "ListaFácil". Use cy.get no título e .should() para conferir o texto.',
+    dica: 'O título tem data-testid="titulo-app".\nComando: cy.get(\'[data-testid="titulo-app"]\').should(\'contain\', \'ListaFácil\')',
+    solucao: "cy.visit('/')\ncy.get('[data-testid=\"titulo-app\"]').should('contain', 'ListaFácil')",
+    inicio: "// Missão 1: confira o título do app\n// Dica: o título tem data-testid=\"titulo-app\"\n\n"
+  },
+  {
+    nome: 'Missão 2 — Login certo',
+    titulo: 'Missão 2 — Login com sucesso',
+    objetivo: 'Entre com o usuário "aluno" e a senha "cypress123" e confirme a mensagem "Login realizado com sucesso!".',
+    dica: 'Campos: login-usuario e login-senha (use .type()).\nBotão: btn-entrar (use .click()).\nMensagem: login-sucesso deve ficar visível (.should(\'be.visible\')).',
+    solucao: "cy.visit('/')\ncy.get('[data-testid=\"login-usuario\"]').type('aluno')\ncy.get('[data-testid=\"login-senha\"]').type('cypress123')\ncy.get('[data-testid=\"btn-entrar\"]').click()\ncy.get('[data-testid=\"login-sucesso\"]').should('be.visible')",
+    inicio: "// Missão 2: faça login com aluno / cypress123\n// e confirme a mensagem de sucesso\n\n"
+  },
+  {
+    nome: 'Missão 3 — Login errado',
+    titulo: 'Missão 3 — Login com senha errada',
+    objetivo: 'Tente entrar com o usuário "aluno" e a senha "errada" e confirme que aparece o erro "Usuário ou senha inválidos.".',
+    dica: 'É igual à missão 2, mas com a senha errada.\nNo fim, confira o elemento login-erro com .should(\'be.visible\').',
+    solucao: "cy.visit('/')\ncy.get('[data-testid=\"login-usuario\"]').type('aluno')\ncy.get('[data-testid=\"login-senha\"]').type('errada')\ncy.get('[data-testid=\"btn-entrar\"]').click()\ncy.get('[data-testid=\"login-erro\"]').should('be.visible')",
+    inicio: "// Missão 3: login com a senha \"errada\"\n// e confirme a mensagem de erro\n\n"
+  },
+  {
+    nome: 'Missão 4 — Nova tarefa',
+    titulo: 'Missão 4 — Adicionar uma tarefa',
+    objetivo: 'Adicione a tarefa "Estudar intercept" na lista e confirme que ela aparece em "Minhas tarefas".',
+    dica: 'Campo: nova-tarefa (.type()). Botão: btn-adicionar (.click()).\nConfirme com cy.get(\'[data-testid="lista-tarefas"]\').should(\'contain\', \'Estudar intercept\').',
+    solucao: "cy.visit('/')\ncy.get('[data-testid=\"nova-tarefa\"]').type('Estudar intercept')\ncy.get('[data-testid=\"btn-adicionar\"]').click()\ncy.get('[data-testid=\"lista-tarefas\"]').should('contain', 'Estudar intercept')",
+    inicio: "// Missão 4: adicione a tarefa \"Estudar intercept\"\n// e confirme que ela aparece na lista\n\n"
+  },
+  {
+    nome: 'Missão 5 — Concluir tarefa',
+    titulo: 'Missão 5 — Concluir a primeira tarefa',
+    objetivo: 'Clique em "Concluir" na primeira tarefa da lista e confirme que ela ficou com a classe "concluida" (texto riscado e verde).',
+    dica: 'Botões: data-testid="btn-concluir" — use .first() para pegar o primeiro.\nDepois: cy.get(\'[data-testid="tarefa"]\').first().should(\'have.class\', \'concluida\').',
+    solucao: "cy.visit('/')\ncy.get('[data-testid=\"btn-concluir\"]').first().click()\ncy.get('[data-testid=\"tarefa\"]').first().should('have.class', 'concluida')",
+    inicio: "// Missão 5: conclua a primeira tarefa da lista\n// e confirme a classe \"concluida\"\n\n"
+  }
+];
+
+var missaoAtual = -1; // -1 = modo livre
+var editor = document.getElementById('editor');
+var logEl = document.getElementById('log');
+var navMissoes = document.getElementById('missoes');
+
+var btnLivre = document.createElement('button');
+btnLivre.type = 'button';
+btnLivre.className = 'missao-btn ativa';
+btnLivre.textContent = '✏️ Modo livre';
+btnLivre.addEventListener('click', function () { selecionarMissao(-1); });
+navMissoes.appendChild(btnLivre);
+
+MISSOES.forEach(function (m, i) {
+  var b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'missao-btn';
+  b.textContent = m.nome;
+  b.id = 'missao-btn-' + i;
+  b.addEventListener('click', function () { selecionarMissao(i); });
+  navMissoes.appendChild(b);
+});
+
+function selecionarMissao(i) {
+  missaoAtual = i;
+  document.querySelectorAll('.missao-btn').forEach(function (b) { b.classList.remove('ativa'); });
+  document.getElementById('dica').hidden = true;
+  if (i === -1) {
+    btnLivre.classList.add('ativa');
+    document.getElementById('missao-titulo').textContent = 'Modo livre';
+    document.getElementById('missao-objetivo').textContent = 'Escreva os comandos Cypress que quiser no editor e aperte ▶ Executar. O aplicativo da direita reage de verdade.';
+    editor.value = "// Modo livre — escreva seus comandos Cypress aqui\n// Exemplo:\n// cy.get('[data-testid=\"login-usuario\"]').type('aluno')\n\n";
+  } else {
+    var m = MISSOES[i];
+    document.getElementById('missao-btn-' + i).classList.add('ativa');
+    document.getElementById('missao-titulo').textContent = m.titulo;
+    document.getElementById('missao-objetivo').textContent = m.objetivo;
+    editor.value = m.inicio;
+  }
+  editor.focus();
+}
+
+document.getElementById('btn-dica').addEventListener('click', function () {
+  var d = document.getElementById('dica');
+  if (missaoAtual === -1) {
+    d.textContent = 'Comandos que funcionam aqui:\ncy.visit(\'/\') • cy.get(\'[data-testid="..."]\') • cy.contains(\'texto\') • .type(\'...\') • .click() • .first() • .clear()\n.should(\'contain\', \'...\') • .should(\'have.text\', \'...\') • .should(\'be.visible\') • .should(\'have.class\', \'...\') • .should(\'have.length\', n)';
+  } else {
+    d.textContent = MISSOES[missaoAtual].dica;
+  }
+  d.hidden = !d.hidden;
+});
+
+document.getElementById('btn-solucao').addEventListener('click', function () {
+  if (missaoAtual === -1) {
+    editor.value = "cy.visit('/')\ncy.get('[data-testid=\"login-usuario\"]').type('aluno')\ncy.get('[data-testid=\"login-senha\"]').type('cypress123')\ncy.get('[data-testid=\"btn-entrar\"]').click()\ncy.get('[data-testid=\"login-sucesso\"]').should('contain', 'Login realizado com sucesso!')";
+  } else {
+    editor.value = MISSOES[missaoAtual].solucao;
+  }
+  editor.focus();
+});
+
+document.getElementById('btn-seletores').addEventListener('click', function () {
+  app.classList.toggle('show-sel');
+  this.classList.toggle('ativo');
+  this.textContent = app.classList.contains('show-sel') ? '🙈 Esconder seletores' : '👁 Mostrar seletores';
+});
+
+document.getElementById('btn-limpar').addEventListener('click', function () {
+  editor.value = missaoAtual >= 0 ? MISSOES[missaoAtual].inicio : '';
+  logEl.textContent = 'Tudo limpo. Editor, resultado e aplicativo de volta ao começo.';
+  resetApp();
+  editor.focus();
+});
+
+/* =====================================================================
+   EXECUTOR — interpreta os comandos Cypress básicos, passo a passo
+   ===================================================================== */
+function logLinha(texto, classe) {
+  var div = document.createElement('div');
+  if (classe) div.className = classe;
+  div.textContent = texto;
+  logEl.appendChild(div);
+  logEl.scrollTop = logEl.scrollHeight;
+}
+
+function esperar(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+
+function destacar(el) {
+  if (!el || !el.classList) return;
+  el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  el.classList.add('destaque');
+  setTimeout(function () { el.classList.remove('destaque'); }, 650);
+}
+
+/* --- parser de uma linha: quebra a cadeia cy.x(...).y(...) em segmentos --- */
+function parseArgs(raw) {
+  var args = [], atual = '', aspas = null, i, c;
+  for (i = 0; i < raw.length; i++) {
+    c = raw[i];
+    if (aspas) {
+      if (c === '\\' && i + 1 < raw.length) { atual += raw[i + 1]; i++; continue; }
+      if (c === aspas) { aspas = null; continue; }
+      atual += c; continue;
+    }
+    if (c === "'" || c === '"' || c === '`') { aspas = c; atual += '\u0001'; continue; } // marca: era string
+    if (c === ',') { args.push(atual.trim()); atual = ''; continue; }
+    atual += c;
+  }
+  if (atual.trim() !== '' || raw.trim() === '') args.push(atual.trim());
+  return args.map(function (a) {
+    if (a.charAt(0) === '\u0001') return a.slice(1);
+    var n = Number(a);
+    return isNaN(n) || a === '' ? a : n;
+  }).filter(function (a) { return a !== ''; });
+}
+
+function parseCadeia(linha) {
+  var segmentos = [], i = 0, n = linha.length;
+  while (i < n) {
+    if (linha[i] !== '.') { i++; continue; }
+    i++;
+    var nome = '';
+    while (i < n && /[A-Za-z_$]/.test(linha[i])) { nome += linha[i]; i++; }
+    while (i < n && linha[i] === ' ') i++;
+    if (linha[i] !== '(') { if (nome) segmentos.push({ nome: nome, args: [] }); continue; }
+    i++;
+    var prof = 1, argsRaw = '', aspas = null;
+    while (i < n && prof > 0) {
+      var c = linha[i];
+      if (aspas) {
+        if (c === '\\') { argsRaw += c + (linha[i + 1] || ''); i += 2; continue; }
+        if (c === aspas) aspas = null;
+        argsRaw += c; i++; continue;
+      }
+      if (c === "'" || c === '"' || c === '`') { aspas = c; argsRaw += c; i++; continue; }
+      if (c === '(') prof++;
+      if (c === ')') { prof--; if (prof === 0) { i++; break; } }
+      argsRaw += c; i++;
+    }
+    segmentos.push({ nome: nome, args: parseArgs(argsRaw) });
+  }
+  return segmentos;
+}
+
+function visivel(el) {
+  if (!el || !el.getBoundingClientRect) return false;
+  if (el.hidden) return false;
+  var st = window.getComputedStyle(el);
+  if (st.display === 'none' || st.visibility === 'hidden') return false;
+  var r = el.getBoundingClientRect();
+  return r.width > 0 || r.height > 0 || el === document.body;
+}
+
+function textoDe(els) {
+  return els.map(function (e) { return e.textContent || ''; }).join(' ');
+}
+
+function afirmar(subject, args) {
+  var tipo = String(args[0]);
+  var els = subject.els || [];
+  function falha(msg) { throw new Error(msg); }
+  switch (tipo) {
+    case 'contain':
+      var alvo = subject.kind === 'string' ? subject.value : textoDe(els);
+      if (alvo.indexOf(String(args[1])) === -1) falha('esperava conter "' + args[1] + '", mas o texto era: "' + alvo.trim().slice(0, 120) + '"');
+      break;
+    case 'have.text':
+      if (!els[0]) falha('nenhum elemento para conferir o texto');
+      var tx = (els[0].textContent || '').trim();
+      if (tx !== String(args[1])) falha('esperava o texto exato "' + args[1] + '", mas era "' + tx + '"');
+      break;
+    case 'be.visible':
+      if (!els[0]) falha('nenhum elemento encontrado para estar visível');
+      if (!visivel(els[0])) falha('o elemento existe, mas NÃO está visível (pode estar escondido)');
+      break;
+    case 'not.be.visible':
+      if (els[0] && visivel(els[0])) falha('o elemento está visível, mas não deveria estar');
+      break;
+    case 'exist':
+      if (subject.kind === 'elements' && els.length === 0) falha('o elemento não existe na página');
+      break;
+    case 'not.exist':
+      if (els.length > 0) falha('o elemento existe, mas não deveria existir');
+      break;
+    case 'have.class':
+      if (!els[0]) falha('nenhum elemento para conferir a classe');
+      if (!els[0].classList.contains(String(args[1]))) falha('esperava a classe "' + args[1] + '", mas as classes são: "' + els[0].className + '"');
+      break;
+    case 'have.length':
+      var tam = subject.kind === 'string' ? subject.value.length : els.length;
+      if (tam !== Number(args[1])) falha('esperava ' + args[1] + ' elemento(s), mas encontrei ' + tam);
+      break;
+    case 'have.value':
+      if (!els[0]) falha('nenhum campo para conferir o valor');
+      if (els[0].value !== String(args[1])) falha('esperava o valor "' + args[1] + '", mas era "' + els[0].value + '"');
+      break;
+    case 'eq':
+      if (subject.kind !== 'string' || subject.value !== String(args[1])) falha('esperava "' + args[1] + '", mas era "' + (subject.value || '') + '"');
+      break;
+    default:
+      falha('asserção .should(\'' + tipo + '\') ainda não é suportada neste treinador');
+  }
+}
+
+async function executarCadeia(linha, segmentos) {
+  var subject = null;
+  for (var s = 0; s < segmentos.length; s++) {
+    var seg = segmentos[s];
+    var rotulo = (s === 0 ? 'cy.' : '.') + seg.nome + '(' + seg.args.map(function (a) { return typeof a === 'string' ? "'" + a + "'" : a; }).join(', ') + ')';
+    try {
+      if (s === 0) {
+        if (seg.nome === 'visit') {
+          resetApp();
+        } else if (seg.nome === 'get') {
+          var achados = Array.prototype.slice.call(app.querySelectorAll(String(seg.args[0])));
+          var temNotExist = segmentos.some(function (x) { return x.nome === 'should' && x.args[0] === 'not.exist'; });
+          subject = { kind: 'elements', els: achados };
+          if (achados.length === 0 && !temNotExist) throw new Error('elemento não encontrado: ' + seg.args[0] + ' (aperte "Mostrar seletores" para ver os nomes certos)');
+          if (achados[0]) destacar(achados[0]);
+        } else if (seg.nome === 'contains') {
+          var texto = String(seg.args[seg.args.length - 1]);
+          var base = seg.args.length > 1 ? Array.prototype.slice.call(app.querySelectorAll(String(seg.args[0]))) : Array.prototype.slice.call(app.querySelectorAll('*'));
+          var cand = base.filter(function (e) { return (e.textContent || '').indexOf(texto) > -1; });
+          var fundo = cand.filter(function (e) { return !cand.some(function (o) { return o !== e && e.contains(o); }); });
+          if (!fundo.length) throw new Error('nenhum elemento contém o texto "' + texto + '"');
+          subject = { kind: 'elements', els: [fundo[0]] };
+          destacar(fundo[0]);
+        } else if (seg.nome === 'title') {
+          subject = { kind: 'string', value: document.title };
+        } else {
+          throw new Error('comando cy.' + seg.nome + ' ainda não é suportado neste treinador');
+        }
+      } else {
+        if (!subject) throw new Error('nenhum elemento selecionado antes de .' + seg.nome);
+        if (seg.nome === 'type') {
+          var campo = subject.els && subject.els[0];
+          if (!campo || !('value' in campo)) throw new Error('.type() precisa de um campo de texto selecionado');
+          destacar(campo);
+          campo.focus();
+          campo.value = String(seg.args[0]);
+          campo.dispatchEvent(new Event('input', { bubbles: true }));
+          campo.dispatchEvent(new Event('change', { bubbles: true }));
+        } else if (seg.nome === 'clear') {
+          var c2 = subject.els && subject.els[0];
+          if (!c2 || !('value' in c2)) throw new Error('.clear() precisa de um campo de texto');
+          c2.value = '';
+        } else if (seg.nome === 'click') {
+          var alvo = subject.els && subject.els[0];
+          if (!alvo) throw new Error('nenhum elemento para clicar');
+          destacar(alvo);
+          await esperar(200);
+          alvo.click();
+        } else if (seg.nome === 'first') {
+          subject = { kind: 'elements', els: (subject.els || []).slice(0, 1) };
+        } else if (seg.nome === 'should') {
+          afirmar(subject, seg.args);
+          if (subject.els && subject.els[0]) destacar(subject.els[0]);
+        } else {
+          throw new Error('comando .' + seg.nome + ' ainda não é suportado neste treinador');
+        }
+      }
+      logLinha('✓ ' + rotulo, 'ok');
+    } catch (err) {
+      logLinha('✗ ' + rotulo + '  →  ' + err.message, 'erro');
+      throw err;
+    }
+    await esperar(550);
+  }
+}
+
+var rodando = false;
+document.getElementById('btn-executar').addEventListener('click', async function () {
+  if (rodando) return;
+  rodando = true;
+  var btn = this;
+  btn.disabled = true;
+  logEl.innerHTML = '';
+  var codigo = editor.value;
+  var linhas = codigo.split('\n');
+  var total = 0, falhou = false;
+  logLinha('— Executando seu teste —', 'info');
+  for (var i = 0; i < linhas.length; i++) {
+    var linha = linhas[i].trim();
+    if (!linha || linha.indexOf('//') === 0) continue;
+    if (!/^cy\./.test(linha)) continue; // ignora describe/it/chaves e comentários
+    total++;
+    try {
+      await executarCadeia(linha, parseCadeia(linha));
+    } catch (e) {
+      falhou = true;
+      break;
+    }
+  }
+  if (total === 0) {
+    logLinha('Nenhum comando cy. encontrado. Escreva comandos começando com cy.get, cy.contains ou cy.visit.', 'erro');
+  } else if (falhou) {
+    logLinha('✘ TESTE FALHOU — corrija o passo com ✗ e tente de novo. Você consegue!', 'fim-erro');
+  } else {
+    logLinha('✔ TESTE PASSOU! ' + total + ' comando(s) executados com sucesso. 🎉', 'fim-ok');
+    if (missaoAtual >= 0) {
+      var b = document.getElementById('missao-btn-' + missaoAtual);
+      if (b && !b.classList.contains('feita')) { b.classList.add('feita'); b.textContent = '✓ ' + MISSOES[missaoAtual].nome; }
+    }
+  }
+  btn.disabled = false;
+  rodando = false;
+});
+
+/* início */
+resetApp();
+selecionarMissao(-1);
+</script>
+</body>
+</html>
