@@ -104,6 +104,7 @@
 
   <!-- ============ DIREITA: aplicativo de prática ============ -->
   <div class="col">
+    <p style="background:#fff3e0;border:1px solid #e65100;border-radius:8px;padding:10px 14px;font-size:16px;margin:0 0 12px"><strong>Inspeção:</strong> clique com o <strong>botão direito</strong> em qualquer campo do aplicativo para ver o seletor pronto pro teste.</p>
     <div id="app"></div>
   </div>
 </main>
@@ -591,6 +592,72 @@ document.getElementById('btn-executar').addEventListener('click', async function
   btn.disabled = false;
   rodando = false;
 });
+
+/* ===== Inspetor de elementos (botão direito dentro do app de prática) ===== */
+var inspEl = null;
+var inspPanel = null;
+function inspFechar() {
+  if (inspEl) { inspEl.style.outline = ''; inspEl.style.outlineOffset = ''; inspEl = null; }
+  if (inspPanel) { inspPanel.remove(); inspPanel = null; }
+}
+function inspSeletores(el) {
+  var lista = [];
+  var dt = el.getAttribute('data-testid');
+  if (dt) lista.push({ rotulo: 'data-testid (preferido)', cmd: "cy.get('[data-testid=\"" + dt + "\"]')" });
+  if (el.id) lista.push({ rotulo: 'id', cmd: "cy.get('#" + el.id + "')" });
+  var txt = (el.textContent || '').trim().replace(/\s+/g, ' ');
+  if (txt && txt.length <= 40 && /^(BUTTON|A|LI|LABEL|H1|H2|P)$/.test(el.tagName)) {
+    lista.push({ rotulo: 'texto visível', cmd: "cy.contains('" + txt.replace(/'/g, "\\'") + "')" });
+  }
+  if (!lista.length) {
+    var sel = el.tagName.toLowerCase();
+    if (el.className && typeof el.className === 'string') sel += '.' + el.className.trim().split(/\s+/).join('.');
+    lista.push({ rotulo: 'tag/classe', cmd: "cy.get('" + sel + "')" });
+  }
+  return lista;
+}
+document.addEventListener('contextmenu', function (e) {
+  var app = document.getElementById('app');
+  if (!app || !app.contains(e.target)) return;
+  if (inspPanel && inspPanel.contains(e.target)) return;
+  e.preventDefault();
+  inspFechar();
+  var el = e.target;
+  inspEl = el;
+  el.style.outline = '3px solid #e65100';
+  el.style.outlineOffset = '2px';
+  inspPanel = document.createElement('div');
+  inspPanel.style.cssText = 'position:fixed;z-index:99999;background:#1e1e1e;color:#f5f5f5;border:1px solid #e65100;border-radius:8px;padding:12px 14px;max-width:380px;font:13px/1.5 monospace;box-shadow:0 4px 18px rgba(0,0,0,.45)';
+  var titulo = '<strong style="color:#ffb74d">&lt;' + el.tagName.toLowerCase() + '&gt;</strong>';
+  var dt = el.getAttribute('data-testid');
+  if (dt) titulo += ' &nbsp;data-testid="<span style="color:#81c784">' + dt + '</span>"';
+  if (el.id) titulo += '<br>id="<span style="color:#81c784">' + el.id + '</span>"';
+  if (el.getAttribute('type')) titulo += '<br>type="' + el.getAttribute('type') + '"';
+  var html = '<div style="margin-bottom:8px">' + titulo +
+    '<button type="button" id="insp-fechar" style="float:right;background:#e65100;color:#fff;border:none;border-radius:4px;padding:2px 8px;cursor:pointer;font:inherit">X</button></div>';
+  var sels = inspSeletores(el);
+  sels.forEach(function (s, i) {
+    html += '<div style="margin:6px 0"><span style="color:#90caf9">' + s.rotulo + ':</span><br>' +
+      '<code style="background:#000;padding:3px 6px;border-radius:4px;display:inline-block;margin:2px 0">' + s.cmd + '</code> ' +
+      '<button type="button" class="insp-copiar" data-i="' + i + '" style="background:#2e6da4;color:#fff;border:none;border-radius:4px;padding:3px 8px;cursor:pointer;font:inherit">Copiar</button></div>';
+  });
+  inspPanel.innerHTML = html;
+  document.body.appendChild(inspPanel);
+  var x = Math.min(e.clientX, window.innerWidth - 400);
+  var y = Math.min(e.clientY, window.innerHeight - 240);
+  inspPanel.style.left = Math.max(8, x) + 'px';
+  inspPanel.style.top = Math.max(8, y) + 'px';
+  inspPanel.querySelectorAll('.insp-copiar').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var cmd = sels[Number(b.getAttribute('data-i'))].cmd;
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(cmd);
+      b.textContent = 'Copiado!';
+      setTimeout(function () { b.textContent = 'Copiar'; }, 1200);
+    });
+  });
+  document.getElementById('insp-fechar').addEventListener('click', inspFechar);
+});
+document.addEventListener('keydown', function (e) { if (e.key === 'Escape') inspFechar(); });
 
 /* início */
 resetApp();
